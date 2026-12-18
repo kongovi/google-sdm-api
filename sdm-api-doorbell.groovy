@@ -16,7 +16,7 @@ import groovy.transform.Field
  *  See the License for the specific language governing permissions and
  *  limitations under the License.
  *
- *  version: 1.1.1
+ *  version: 1.1.2
  */
 
 metadata {
@@ -37,10 +37,15 @@ metadata {
     }
     
     preferences {
-        input 'minimumMotionTime', 'number', title: 'Motion timeout (s)', required: true, defaultValue: 15
-        input 'minimumPresenceTime', 'number', title: 'Presence timeout (s)', required: true, defaultValue: 15
-        input 'minimumSoundTime', 'number', title: 'Sound timeout (s)', required: true, defaultValue: 15
-        input 'maximumEventTime', 'number', title: 'Safety timeout (s) for person/motion/sound if Google never sends ENDED', required: true, defaultValue: 120
+        // Reset timers for threaded events (STARTED/UPDATED/ENDED). ENDED resets immediately; these reset the state
+        // if ENDED never arrives. The countdown restarts on every message in the thread.
+        input 'presenceResetTime', 'number', title: 'Presence reset (s) - person goes "not present" this long after the last person message if Google never sends ENDED', required: true, defaultValue: 120
+        input 'motionResetTime', 'number', title: 'Motion reset (s) - motion goes "inactive" this long after the last motion message if Google never sends ENDED', required: true, defaultValue: 120
+        input 'soundResetTime', 'number', title: 'Sound reset (s) - sound goes "not detected" this long after the last sound message if Google never sends ENDED', required: true, defaultValue: 120
+        // Timeouts for legacy events that arrive with no thread state
+        input 'minimumPresenceTime', 'number', title: 'Presence timeout (s) - only for events without thread info (rarely used)', required: true, defaultValue: 15
+        input 'minimumMotionTime', 'number', title: 'Motion timeout (s) - only for events without thread info (rarely used)', required: true, defaultValue: 15
+        input 'minimumSoundTime', 'number', title: 'Sound timeout (s) - only for events without thread info (rarely used)', required: true, defaultValue: 15
     
         input 'chimeImageCapture', 'bool', title: 'Chime - Capture image?', required: true, defaultValue: true
         input 'personImageCapture', 'bool', title: 'Person - Capture image?', required: true, defaultValue: true
@@ -176,7 +181,7 @@ def processPerson(String threadState='', String threadId='', zones=[]) {
         presenceActive(zones, threadState == 'STARTED')
         appendActiveThread('person', threadId)
         // safety net: Google does not always send ENDED (or it can arrive out of order)
-        runIn(maximumEventTime ?: 120, presenceInactive, [overwrite: true, data: zones])
+        runIn(presenceResetTime ?: 120, presenceInactive, [overwrite: true, data: zones])
         break
     case '':
     default:
@@ -223,7 +228,7 @@ def processMotion(String threadState='', String threadId='', zones=[]) {
         motionActive(zones, threadState == 'STARTED')
         appendActiveThread('motion', threadId)
         // safety net: Google does not always send ENDED (or it can arrive out of order)
-        runIn(maximumEventTime ?: 120, motionInactive, [overwrite: true, data: zones])
+        runIn(motionResetTime ?: 120, motionInactive, [overwrite: true, data: zones])
         break
     case '':
     default:
@@ -270,7 +275,7 @@ def processSound(String threadState='', String threadId='', zones=[]) {
         soundActive(zones, threadState == 'STARTED')
         appendActiveThread('sound', threadId)
         // safety net: Google does not always send ENDED (or it can arrive out of order)
-        runIn(maximumEventTime ?: 120, soundInactive, [overwrite: true, data: zones])
+        runIn(soundResetTime ?: 120, soundInactive, [overwrite: true, data: zones])
         break
     case '':
     default:

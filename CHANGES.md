@@ -2,6 +2,12 @@
 All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](http://semver.org/).
 
+## 2026-12-18
+
+### sdm-api-doorbell:1.1.2
+* Split the shared safety timeout into separate `Presence reset`, `Motion reset` and `Sound reset` preferences (default 120s each).
+* Relabeled the existing `Presence/Motion/Sound timeout` preferences to make clear they only apply to events without thread info.
+
 ## 2026-12-17
 
 ### sdm-api-doorbell:1.1.1
