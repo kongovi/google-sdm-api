@@ -16,7 +16,7 @@ import groovy.transform.Field
  *  See the License for the specific language governing permissions and
  *  limitations under the License.
  *
- *  version: 1.1.0
+ *  version: 1.1.1
  */
 
 metadata {
@@ -40,6 +40,7 @@ metadata {
         input 'minimumMotionTime', 'number', title: 'Motion timeout (s)', required: true, defaultValue: 15
         input 'minimumPresenceTime', 'number', title: 'Presence timeout (s)', required: true, defaultValue: 15
         input 'minimumSoundTime', 'number', title: 'Sound timeout (s)', required: true, defaultValue: 15
+        input 'maximumEventTime', 'number', title: 'Safety timeout (s) for person/motion/sound if Google never sends ENDED', required: true, defaultValue: 120
     
         input 'chimeImageCapture', 'bool', title: 'Chime - Capture image?', required: true, defaultValue: true
         input 'personImageCapture', 'bool', title: 'Person - Capture image?', required: true, defaultValue: true
@@ -171,8 +172,11 @@ def processPerson(String threadState='', String threadId='', zones=[]) {
         break
     case 'STARTED':
     case 'UPDATED':
-        presenceActive(zones)
+        // force an event on STARTED so a new thread fires even if the state is stuck from a thread that never ENDED
+        presenceActive(zones, threadState == 'STARTED')
         appendActiveThread('person', threadId)
+        // safety net: Google does not always send ENDED (or it can arrive out of order)
+        runIn(maximumEventTime ?: 120, presenceInactive, [overwrite: true, data: zones])
         break
     case '':
     default:
@@ -185,9 +189,9 @@ def processPerson(String threadState='', String threadId='', zones=[]) {
     }
 }
 
-def presenceActive(zones=[]) {
+def presenceActive(zones=[], boolean force=false) {
     logDebug('Person -- present')
-    device.sendEvent(name: 'presence', value: 'present')
+    device.sendEvent(name: 'presence', value: 'present', isStateChange: force)
     zones.each{
         def dev = createZoneDevice(it)
         if (dev != null) {
@@ -215,8 +219,11 @@ def processMotion(String threadState='', String threadId='', zones=[]) {
         break
     case 'STARTED':
     case 'UPDATED':
-        motionActive(zones)
+        // force an event on STARTED so a new thread fires even if the state is stuck from a thread that never ENDED
+        motionActive(zones, threadState == 'STARTED')
         appendActiveThread('motion', threadId)
+        // safety net: Google does not always send ENDED (or it can arrive out of order)
+        runIn(maximumEventTime ?: 120, motionInactive, [overwrite: true, data: zones])
         break
     case '':
     default:
@@ -229,9 +236,9 @@ def processMotion(String threadState='', String threadId='', zones=[]) {
     }
 }
 
-def motionActive(zones=[]) {
+def motionActive(zones=[], boolean force=false) {
     logDebug('Motion -- active')
-    device.sendEvent(name: 'motion', value: 'active')
+    device.sendEvent(name: 'motion', value: 'active', isStateChange: force)
     zones.each{
         def dev = createZoneDevice(it)
         if (dev != null) {
@@ -259,8 +266,11 @@ def processSound(String threadState='', String threadId='', zones=[]) {
         break
     case 'STARTED':
     case 'UPDATED':
-        soundActive(zones)
+        // force an event on STARTED so a new thread fires even if the state is stuck from a thread that never ENDED
+        soundActive(zones, threadState == 'STARTED')
         appendActiveThread('sound', threadId)
+        // safety net: Google does not always send ENDED (or it can arrive out of order)
+        runIn(maximumEventTime ?: 120, soundInactive, [overwrite: true, data: zones])
         break
     case '':
     default:
@@ -273,9 +283,9 @@ def processSound(String threadState='', String threadId='', zones=[]) {
     }
 }
 
-def soundActive(zones=[]) {
+def soundActive(zones=[], boolean force=false) {
     logDebug('Sound -- detected')
-    device.sendEvent(name: 'sound', value: 'detected')
+    device.sendEvent(name: 'sound', value: 'detected', isStateChange: force)
     zones.each{
         def dev = createZoneDevice(it)
         if (dev != null) {
