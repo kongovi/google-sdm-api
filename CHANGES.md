@@ -2,6 +2,11 @@
 All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](http://semver.org/).
 
+## 2026-12-17
+
+### sdm-api-doorbell:1.1.1
+* bugfix: person/motion/sound could stay stuck active when Google never sent an `ENDED` thread message (or sent it out of order), so later events produced no Hubitat event. `STARTED` now always emits an event, and a new `maximumEventTime` safety timeout (default 120s) resets the state.
+
 ## 202503-01
 
 ### sdm-api-app:1.2.0
