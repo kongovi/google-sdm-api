@@ -20,7 +20,7 @@ import groovy.transform.Field
  */
 
 metadata {
-    definition(name: 'Google Nest Doorbell', namespace: 'dkilgore90', author: 'David Kilgore', importUrl: 'https://raw.githubusercontent.com/dkilgore90/google-sdm-api/master/sdm-api-doorbell.groovy') {
+    definition(name: 'Google Nest Doorbell', namespace: 'dkilgore90', author: 'David Kilgore', importUrl: 'https://raw.githubusercontent.com/kongovi/google-sdm-api/develop/sdm-api-doorbell.groovy') {
         //capability 'VideoCamera'
         capability 'PushableButton'
         capability 'ImageCapture'
